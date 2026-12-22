@@ -5,6 +5,8 @@ const CONFIG = {
   // Número de WhatsApp con lada de país, solo dígitos (ej. México: 52 + 10 dígitos).
   whatsapp: "522284041575",
   mensajeBase: "Hola Oscar, vi la página de OG Fit Club y quiero empezar.",
+  // ID de medición de Google Analytics (empieza con G-). Vacío = no se mide nada.
+  analytics: "G-H7DDFMX6EZ",
 };
 
 (() => {
@@ -157,4 +159,60 @@ const CONFIG = {
       }, { threshold: 0.2 }).observe(video);
     }
   }
+})();
+
+/* ============================================================
+   MEDICIÓN DE VISITAS (Google Analytics)
+   Cuenta visitas, secciones vistas y clics en WhatsApp e Instagram.
+   Para no contar tus propias visitas, abre la página una vez con ?yo=1
+   en cada dispositivo tuyo (con ?yo=0 se vuelve a contar).
+   ============================================================ */
+(() => {
+  const id = CONFIG.analytics;
+  if (!/^G-[A-Z0-9]+$/.test(id)) return;
+
+  let propia = false;
+  try {
+    const yo = new URLSearchParams(location.search).get("yo");
+    if (yo === "1") localStorage.setItem("og-yo", "1");
+    if (yo === "0") localStorage.removeItem("og-yo");
+    propia = localStorage.getItem("og-yo") === "1";
+  } catch (e) { /* sin almacenamiento: se cuenta normal */ }
+  if (propia) return;
+
+  window.dataLayer = window.dataLayer || [];
+  function gtag() { window.dataLayer.push(arguments); }
+  gtag("js", new Date());
+  // Solo estadísticas: sin señales ni personalización de anuncios
+  gtag("config", id, { allow_google_signals: false, allow_ad_personalization_signals: false });
+  const s = document.createElement("script");
+  s.async = true;
+  s.src = `https://www.googletagmanager.com/gtag/js?id=${id}`;
+  document.head.append(s);
+
+  const nombre = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 40);
+  const evento = (n) => gtag("event", nombre(n), { transport_type: "beacon" });
+
+  // Secciones: una vez por visita, cuando ocupan buena parte de la pantalla
+  if ("IntersectionObserver" in window) {
+    const io = new IntersectionObserver((es) => es.forEach((e) => {
+      if (!e.isIntersecting) return;
+      io.unobserve(e.target);
+      evento(`ver_${e.target.id}`);
+    }), { rootMargin: "-45% 0px -45% 0px" });
+    document.querySelectorAll("main section[id]").forEach((x) => io.observe(x));
+  }
+
+  // Clics: "whatsapp_clic" es el total y "wa_…" dice qué les interesó
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest("a");
+    if (!a) return;
+    if (a.matches("[data-wa]")) {
+      evento("whatsapp_clic");
+      if (a.dataset.service) evento(`wa_${a.dataset.service.replace(/^(el|la|los|un) /, "")}`);
+    } else if (a.hostname.endsWith("instagram.com")) evento("instagram_clic");
+  });
+
+  const pie = document.querySelector(".footer__inner p");
+  if (pie) pie.append(" · Usamos Google Analytics para contar visitas.");
 })();
