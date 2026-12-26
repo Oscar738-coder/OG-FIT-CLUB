@@ -16,6 +16,16 @@ python3 -m http.server 8000
   Los botones abren WhatsApp con un mensaje ya escrito que incluye la membresía elegida.
 - Instagram: [@coach_oscargh](https://www.instagram.com/coach_oscargh/)
 
+## Valoración
+
+La sección `#valoracion` pide el nombre, hace de 3 a 7 preguntas más y recomienda un plan, un masaje o ambos.
+Las preguntas y reglas están en `main.js` (`PREGUNTAS`, `PLAN`, `PORQUE`). Precios y beneficios se leen de `#planes`.
+
+## Promoción
+
+La sección `#promo` y sus avisos dependen de `CONFIG.promo` en `main.js`: `hasta` es el último día visible y
+`lugares` los lugares disponibles (con 0 se oculta). Los textos están en `index.html`.
+
 ## Precios
 
 - Planes de servicio (`#planes`): Esencial $500, Force $500, Pro $799 y Elite $1,699 MXN/mes,
